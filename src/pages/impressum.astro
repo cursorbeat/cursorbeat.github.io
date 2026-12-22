@@ -1,0 +1,34 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { email, links } from '../data/links';
+---
+
+<Legal title="Impressum" description="Who runs cursorbeat.dev and how to get in touch.">
+  <p>
+    Adrian Grimm<br />
+    Email: <a href={`mailto:${email}`}>{email}</a><br />
+    Website: cursorbeat.dev
+  </p>
+
+  <h2>Content</h2>
+  <p>
+    I write and maintain this site with care, but I can't guarantee that everything on it is complete, correct and up to
+    date. If you spot a mistake or a legal problem, please email me and I will look into it.
+  </p>
+
+  <h2>Links to other sites</h2>
+  <p>
+    This site links to pages run by other people. Their operators are responsible for what those pages contain. I saw no
+    legal problems when I added the links, and I will remove a link if I learn of one.
+  </p>
+
+  <h2>Copyright</h2>
+  <p>
+    Unless stated otherwise, the texts, graphics and logo on this site are my work and protected by German copyright law.
+    Please ask before you reuse them beyond what the law allows. Software and other material published with its own
+    license follows that license.
+  </p>
+
+  <h2>Privacy</h2>
+  <p>The <a href={links.privacy}>privacy page</a> explains what happens to data when you visit.</p>
+</Legal>

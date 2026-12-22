@@ -1,0 +1,143 @@
+---
+const letters = [...'CursorBeat'];
+const start = letters.indexOf('B');
+const near = (i: number) => Math.max(0, 1 - Math.abs(i - start) / 4);
+---
+
+<div class="wordmark" style={`--i:${start}`} data-wordmark aria-hidden="true">
+  <i class="glow"></i>
+  <i class="cursor"></i>
+  {letters.map((l, i) => <span class:list={{ on: i === start }} style={`--near:${near(i)}`}>{l}</span>)}
+</div>
+
+<style>
+  .wordmark {
+    position: relative;
+    display: flex;
+    width: max-content;
+    margin-left: -0.03em;
+    font-family: var(--font-mono);
+    font-size: min((100vw - 3rem) / 6.6, 10.4rem);
+    font-stretch: 87%;
+    line-height: 1;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+  }
+  .wordmark:focus-visible {
+    outline-offset: 0.08em;
+    border-radius: 0.15em;
+  }
+  span {
+    width: 1ch;
+    padding-block: 0.26em;
+    text-align: center;
+    font-weight: calc(250 + var(--near) * (370 + var(--beat) * 60));
+    transition:
+      color 0.14s,
+      --near 0.25s;
+  }
+  .on {
+    color: var(--color-night);
+  }
+  .cursor,
+  .glow {
+    position: absolute;
+    left: calc(var(--i) * 1ch);
+    width: 1ch;
+    transition: left 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .cursor {
+    z-index: -1;
+    inset-block: 0.05em;
+    border-radius: 0.15em;
+    background: var(--color-cream);
+    box-shadow:
+      0 0 calc(0.12em + var(--beat) * 0.16em) color-mix(in srgb, var(--color-cyan) 55%, transparent),
+      0 0 calc(0.45em + var(--beat) * 0.5em) var(--color-violet);
+  }
+  .glow {
+    z-index: -2;
+    top: 50%;
+    height: 0;
+  }
+  .glow::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: max(9em, 44rem);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    scale: calc(0.85 + var(--beat) * 0.15);
+    opacity: calc(0.55 + var(--beat) * 0.45);
+    background: radial-gradient(
+      closest-side,
+      rgb(34 211 238 / 0.2),
+      rgb(124 58 237 / 0.34) 22%,
+      rgb(124 58 237 / 0.12) 55%,
+      transparent
+    );
+  }
+  @media (prefers-reduced-motion: reduce) {
+    span,
+    .cursor,
+    .glow {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const mark = document.querySelector<HTMLElement>('[data-wordmark]');
+  if (mark) {
+    const letters = [...mark.querySelectorAll('span')];
+    const last = letters.length - 1;
+    let at = letters.findIndex((l) => l.classList.contains('on'));
+
+    /** Tell the sky where the light is, relative to the page. */
+    const aimLight = () => {
+      const box = mark.getBoundingClientRect();
+      const page = document.documentElement.style;
+      page.setProperty('--cx', `${box.left + ((at + 0.5) * box.width) / letters.length}px`);
+      page.setProperty('--cy', `${box.top + scrollY + box.height / 2}px`);
+    };
+
+    const move = (to: number) => {
+      at = Math.min(last, Math.max(0, to));
+      mark.style.setProperty('--i', String(at));
+      letters.forEach((l, i) => {
+        l.classList.toggle('on', i === at);
+        l.style.setProperty('--near', String(Math.max(0, 1 - Math.abs(i - at) / 4)));
+      });
+      mark.setAttribute('aria-valuenow', String(at + 1));
+      mark.setAttribute('aria-valuetext', `${letters[at]?.textContent}, letter ${at + 1} of ${last + 1}`);
+      aimLight();
+    };
+
+    const follow = (e: PointerEvent) => {
+      const box = mark.getBoundingClientRect();
+      const to = Math.floor(((e.clientX - box.left) / box.width) * letters.length);
+      if (to !== at) move(to);
+    };
+    mark.addEventListener('pointermove', follow);
+    mark.addEventListener('pointerdown', follow);
+
+    mark.addEventListener('keydown', (e) => {
+      const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: last }[e.key];
+      if (to === undefined || e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      move(to);
+    });
+
+    // Only interactive, and only announced, once the script is running.
+    mark.removeAttribute('aria-hidden');
+    mark.tabIndex = 0;
+    mark.setAttribute('role', 'slider');
+    mark.setAttribute('aria-label', 'Cursor position in the CursorBeat wordmark');
+    mark.setAttribute('aria-valuemin', '1');
+    mark.setAttribute('aria-valuemax', String(last + 1));
+    move(at);
+    new ResizeObserver(aimLight).observe(document.body);
+    document.fonts.ready.then(aimLight);
+  }
+</script>

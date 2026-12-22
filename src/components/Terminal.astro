@@ -1,0 +1,240 @@
+---
+---
+
+<button
+  type="button"
+  data-terminal-open
+  hidden
+  aria-expanded="false"
+  aria-controls="terminal"
+  class="opener"
+>
+  <span class="bar" aria-hidden="true"><b></b><b></b><b></b></span>
+  <span class="prompt" aria-hidden="true">&gt;<i></i></span>
+  <span class="sr-only">Open terminal</span>
+</button>
+
+<section
+  id="terminal"
+  hidden
+  aria-label="Terminal"
+  class="fixed inset-x-3 bottom-3 z-10 flex max-h-[min(24rem,70dvh)] flex-col rounded-2xl bg-raised font-mono text-[0.8125rem] leading-relaxed shadow-2xl shadow-black/60 sm:left-auto sm:right-6 sm:bottom-6 sm:w-md"
+>
+  <button
+    type="button"
+    data-terminal-close
+    class="absolute top-2 right-2 size-9 cursor-pointer rounded-lg font-sans text-xl leading-none hover:text-cyan"
+    aria-label="Close terminal">&times;</button
+  >
+  <div data-terminal-log role="log" tabindex="0" class="overflow-y-auto overscroll-contain mt-4 mb-3 pr-12 pl-5 break-words whitespace-pre-wrap"></div>
+  <form class="flex gap-3 px-5 pb-4" autocomplete="off">
+    <label for="terminal-input" class="text-cyan"><span aria-hidden="true">&gt;</span><span class="sr-only">Command</span></label>
+    <input
+      id="terminal-input"
+      class="min-w-0 grow bg-transparent text-base caret-cream outline-none sm:text-[0.8125rem]"
+      autocapitalize="none"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="go"
+    />
+  </form>
+</section>
+
+<style>
+  /* A miniature terminal window: title bar, prompt, and the wordmark's cursor on the same beat. */
+  .opener {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 5.25rem;
+    height: 3.75rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--color-violet) 70%, var(--color-lilac));
+    border-radius: 0.6rem;
+    background: var(--color-night);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.45);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .opener:hover,
+  .opener:focus-visible {
+    border-color: var(--color-cyan);
+  }
+  .opener:focus-visible {
+    border-radius: 0.6rem;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.1rem;
+    padding-inline: 0.45rem;
+    background: color-mix(in srgb, var(--color-violet) 45%, var(--color-raised));
+  }
+  .bar b {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-lilac) 65%, transparent);
+  }
+  .prompt {
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    gap: 0.4rem;
+    padding-inline: 0.6rem;
+    color: var(--color-cyan);
+    font: 600 1rem / 1 var(--font-mono);
+  }
+  .prompt i {
+    width: 0.6rem;
+    height: 1.15rem;
+    border-radius: 0.12rem;
+    background: var(--color-cream);
+    box-shadow: 0 0 calc(0.15rem + var(--beat) * 0.5rem) color-mix(in srgb, var(--color-cyan) 60%, transparent);
+  }
+  [hidden] {
+    display: none !important;
+  }
+  section:has(input:focus-visible) {
+    outline: 2px solid color-mix(in srgb, var(--color-cyan) 60%, transparent);
+  }
+</style>
+
+<script>
+  import { links } from '../data/links';
+
+  const panel = document.querySelector<HTMLElement>('#terminal')!;
+  const opener = document.querySelector<HTMLButtonElement>('[data-terminal-open]')!;
+  const log = panel.querySelector<HTMLElement>('[data-terminal-log]')!;
+  const form = panel.querySelector('form')!;
+  const input = panel.querySelector('input')!;
+
+  const GREETING = 'Type help to see what works here.';
+  // Each cycle flashes twice, so 90 keeps the page at three flashes a second or fewer.
+  const MIN_BPM = 30;
+  const MAX_BPM = 90;
+  let bpm = 50;
+
+  const history: string[] = [];
+  let recall = 0;
+
+  const print = (text: string, className = '') => {
+    const line = document.createElement('div');
+    line.textContent = text;
+    line.className = className;
+    log.append(line);
+    log.scrollTop = log.scrollHeight;
+  };
+
+  const printLink = (url: string) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.textContent = url.replace(/^https:\/\/|\/$/g, '');
+    link.className = 'link text-cream';
+    const line = document.createElement('div');
+    line.append(link);
+    log.append(line);
+    log.scrollTop = log.scrollHeight;
+  };
+
+  const visit = (url: string) => {
+    print(`Opening ${url}`);
+    location.assign(url);
+  };
+
+  const setBeat = (arg?: string) => {
+    const body = document.body.style;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return print('The beat is off because your system asks for reduced motion.');
+    }
+    if (!arg) return print(`Beating at ${bpm} bpm. Try beat 80, or beat off.`);
+    if (arg === 'off') {
+      body.animationName = 'none';
+      return print('Beat stopped. Type beat on to start it again.');
+    }
+    const wanted = arg === 'on' ? bpm : Number(arg);
+    if (!(wanted >= MIN_BPM && wanted <= MAX_BPM)) {
+      return print(`Choose a number from ${MIN_BPM} to ${MAX_BPM}, or off.`);
+    }
+    bpm = wanted;
+    body.animationName = '';
+    body.setProperty('--beat-duration', `${60 / bpm}s`);
+    print(`Beating at ${bpm} bpm.`);
+  };
+
+  const close = () => {
+    panel.hidden = true;
+    opener.setAttribute('aria-expanded', 'false');
+    opener.focus();
+  };
+
+  const open = () => {
+    if (!log.childElementCount) print(GREETING);
+    panel.hidden = false;
+    opener.setAttribute('aria-expanded', 'true');
+    input.focus();
+  };
+
+  const commands: Record<string, { help: string; run: (arg?: string) => void }> = {
+    help: {
+      help: 'list the commands',
+      run: () => print(Object.entries(commands).map(([name, c]) => `${name.padEnd(11)}${c.help}`).join('\n')),
+    },
+    about: {
+      help: 'what this site is',
+      run: () => print("CursorBeat is Adrian Grimm's place for software, experiments and writing. More is on its way."),
+    },
+    caretverse: {
+      help: 'a first glimpse',
+      run: () => {
+        print('CaretVerse\nWhere every edit creates a new reality.\nVisual diff and merge for developers.');
+        printLink(links.caretverse);
+      },
+    },
+    blog: { help: 'read the blog', run: () => visit(links.blog) },
+    github: { help: 'open GitHub', run: () => visit(links.github) },
+    mastodon: { help: 'open Mastodon', run: () => visit(links.mastodon) },
+    impressum: { help: 'who runs this site', run: () => visit(links.impressum) },
+    privacy: { help: 'how data is used', run: () => visit(links.privacy) },
+    beat: { help: 'try beat 80', run: setBeat },
+    clear: { help: 'empty the terminal', run: () => log.replaceChildren() },
+    exit: { help: 'close the terminal', run: close },
+  };
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const line = input.value.trim();
+    input.value = '';
+    if (!line) return;
+    history.push(line);
+    recall = history.length;
+    print(`> ${line}`, 'text-cyan');
+    const [name = '', arg] = line.toLowerCase().split(/\s+/);
+    if (Object.hasOwn(commands, name)) commands[name]!.run(arg);
+    else print(`${name} isn't a command. Type help to see the list.`);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    recall = Math.min(history.length, Math.max(0, recall + (e.key === 'ArrowUp' ? -1 : 1)));
+    input.value = history[recall] ?? '';
+  });
+
+  opener.addEventListener('click', open);
+  panel.querySelector('[data-terminal-close]')!.addEventListener('click', close);
+  addEventListener('keydown', (e) => {
+    if (!panel.hidden) {
+      if (e.key === 'Escape') close();
+      return;
+    }
+    // On many keyboards the backtick is a dead key, so also check the physical key.
+    const backtick = e.key === '`' || (e.key === 'Dead' && e.code === 'Backquote');
+    if (backtick && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      open();
+    }
+  });
+  opener.hidden = false;
+</script>

@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { links } from '../data/links';
+---
+
+<Base title="Page not found | CursorBeat" description="This page does not exist." noindex>
+  <h1 class="text-4xl font-semibold text-balance sm:text-6xl">There is no page here</h1>
+  <p class="mt-6 max-w-[44ch] text-xl leading-relaxed">
+    Looking for an article or tutorial? They moved to <a class="link text-cream" href={links.blog}>the blog</a>.
+    Or go to the <a class="link text-cream" href="/">CursorBeat home page</a>.
+  </p>
+</Base>

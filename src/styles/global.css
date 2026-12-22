@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-night: #0d0a1f;
+  --color-raised: #1a1438;
+  --color-violet: #7c3aed;
+  --color-cyan: #22d3ee;
+  --color-cream: #ffefcf;
+  --color-lilac: #e9e4ff;
+  --font-mono: 'Martian Mono Variable', ui-monospace, monospace;
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+}
+
+/* 0 at rest, 1 at the peak of a beat. Registered so it can be animated. */
+@property --beat {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes heartbeat {
+  0%, 46%, 100% { --beat: 0; }
+  9% { --beat: 1; }
+  20% { --beat: 0.12; }
+  29% { --beat: 0.65; }
+}
+
+/* 1 for the letter under the cursor, falling to 0 four letters away. */
+@property --near {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@layer base {
+  html {
+    background: var(--color-night);
+    color: var(--color-lilac);
+    color-scheme: dark;
+  }
+  body {
+    --beat-duration: 1.2s;
+    animation: heartbeat var(--beat-duration) ease-in-out infinite;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--color-cream);
+    color: var(--color-night);
+  }
+}
+
+@utility link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 0.25em;
+  &:hover {
+    text-decoration-color: var(--color-cyan);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    animation: none;
+  }
+}

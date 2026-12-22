@@ -1,0 +1,56 @@
+---
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/martian-mono/standard.css';
+import '../styles/global.css';
+import Sky from '../components/Sky.astro';
+import { links } from '../data/links';
+
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+const { title, description, noindex = false } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+const image = new URL('/og.png', Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0d0a1f" />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={url} />}
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The CursorBeat wordmark with a glowing block cursor on the letter B" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="font-sans">
+    <div class="relative isolate flex min-h-dvh flex-col overflow-clip">
+      <Sky />
+      <main class="mx-auto flex w-full max-w-6xl grow flex-col justify-center px-6 py-16">
+        <slot />
+      </main>
+      <footer class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 pb-6">
+        <nav aria-label="Profiles and legal" class="-mx-2 flex min-w-0 flex-1 flex-wrap">
+          <a class="link px-2 py-2" href={links.github} rel="me">GitHub</a>
+          <a class="link px-2 py-2" href={links.mastodon} rel="me">Mastodon</a>
+          <a class="link px-2 py-2" href={links.impressum}>Impressum</a>
+          <a class="link px-2 py-2" href={links.privacy}>Privacy</a>
+        </nav>
+        <slot name="corner" />
+      </footer>
+    </div>
+  </body>
+</html>

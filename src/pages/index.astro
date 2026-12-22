@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import Terminal from '../components/Terminal.astro';
+import Wordmark from '../components/Wordmark.astro';
+import { links } from '../data/links';
+---
+
+<Base title="CursorBeat" description="Software, experiments and writing by Adrian Grimm. Something new is in the works.">
+  <h1 class="sr-only">CursorBeat</h1>
+  <Wordmark />
+  <p class="mt-8 text-2xl leading-snug sm:mt-10 sm:text-3xl">
+    <span class="sm:block">Something new is in the works.</span>
+    Until then, <a class="link whitespace-nowrap text-cream" href={links.blog}>read the blog</a>.
+  </p>
+  <Terminal slot="corner" />
+</Base>
